@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<!--
+  index.html — Cloud VM Resource Monitoring Dashboard
+  ====================================================
+  Premium dark-themed dashboard with:
+    • Animated SVG circular gauges per VM
+    • Chart.js line charts (CPU / Memory / Disk / Network)
+    • Live VM status table
+    • Threshold-based alert banner
+    • JWT login modal
+
+  Course Outcome 4 — Frontend Visualisation & UX
+-->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Real-time Cloud VM Resource Monitoring Dashboard — monitors CPU, memory, disk and network across multiple virtual machines." />
+  <meta name="theme-color" content="#050b18" />
+  <title>CloudWatch VM Dashboard</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <!-- Our styles -->
+  <link rel="stylesheet" href="css/style.css" />
+
+  <!-- Favicon emoji -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☁️</text></svg>" />
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════
+     HEADER
+═══════════════════════════════════════════════════════ -->
+<header>
+  <div class="header-brand">
+    <div class="header-logo">☁️</div>
+    <div>
+      <div class="header-title">CloudWatch VM Dashboard</div>
+      <div class="header-subtitle">Cloud Computing &amp; Data Engineering — Academic Project</div>
+    </div>
+  </div>
+
+  <div class="header-right">
+    <div class="live-indicator">
+      <div class="live-dot"></div>
+      Live
+    </div>
+    <span class="header-time" id="header-clock">--:--:--</span>
+    <button class="auth-btn" id="auth-btn">🔐 Login</button>
+  </div>
+</header>
+
+<!-- ═══════════════════════════════════════════════════════
+     ALERT BANNER (hidden until alerts fire)
+═══════════════════════════════════════════════════════ -->
+<div id="alert-banner" role="alert" aria-live="polite">
+  <div class="alert-inner" id="alert-inner">
+    <span class="alert-icon">⚠️</span>
+    <span class="alert-text">Loading alerts…</span>
+    <button class="alert-dismiss" id="dismiss-alert">Dismiss</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     MAIN CONTENT
+═══════════════════════════════════════════════════════ -->
+<main>
+
+  <!-- ── VM CARDS ───────────────────────────────────────── -->
+  <div class="section-header">
+    <h2 class="section-title">Virtual Machines</h2>
+    <span class="refresh-info" id="last-refresh">Connecting…</span>
+  </div>
+
+  <div id="vm-grid">
+    <!-- VM cards are injected here by app.js -->
+
+    <!-- Loading skeleton (shown until data arrives) -->
+    <div class="vm-card" style="opacity:0.4">
+      <div class="vm-card-header">
+        <div class="vm-icon skeleton" style="width:44px;height:44px;border-radius:12px"></div>
+        <div class="vm-info">
+          <div class="skeleton" style="height:14px;width:120px;margin-bottom:6px"></div>
+          <div class="skeleton" style="height:10px;width:80px"></div>
+        </div>
+      </div>
+      <div class="gauges-row" style="margin-top:16px">
+        <div class="skeleton" style="height:76px;border-radius:50%;width:76px"></div>
+        <div class="skeleton" style="height:76px;border-radius:50%;width:76px"></div>
+        <div class="skeleton" style="height:76px;border-radius:50%;width:76px"></div>
+      </div>
+    </div>
+
+    <div class="vm-card" style="opacity:0.25">
+      <div class="vm-card-header">
+        <div class="vm-icon skeleton" style="width:44px;height:44px;border-radius:12px"></div>
+        <div class="vm-info">
+          <div class="skeleton" style="height:14px;width:100px;margin-bottom:6px"></div>
+          <div class="skeleton" style="height:10px;width:70px"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="vm-card" style="opacity:0.15">
+      <div class="vm-card-header">
+        <div class="vm-icon skeleton" style="width:44px;height:44px;border-radius:12px"></div>
+        <div class="vm-info">
+          <div class="skeleton" style="height:14px;width:110px;margin-bottom:6px"></div>
+          <div class="skeleton" style="height:10px;width:75px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── CHARTS ─────────────────────────────────────────── -->
+  <div class="charts-section">
+    <div class="section-header">
+      <h2 class="section-title">Historical Metrics</h2>
+      <div style="display:flex;gap:16px;align-items:center">
+        <div class="vm-tabs" id="vm-tabs">
+          <!-- VM selector tabs injected by app.js -->
+        </div>
+        <div class="range-tabs">
+          <button class="range-tab active" data-hours="1">1h</button>
+          <button class="range-tab" data-hours="24">24h</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <!-- CPU Chart -->
+      <div class="chart-card">
+        <div class="chart-card-title">
+          <span class="chart-accent accent-blue"></span>
+          CPU Usage
+        </div>
+        <div class="chart-container">
+          <canvas id="chart-cpu" aria-label="CPU usage over time"></canvas>
+        </div>
+      </div>
+
+      <!-- Memory Chart -->
+      <div class="chart-card">
+        <div class="chart-card-title">
+          <span class="chart-accent accent-purple"></span>
+          Memory Usage
+        </div>
+        <div class="chart-container">
+          <canvas id="chart-memory" aria-label="Memory usage over time"></canvas>
+        </div>
+      </div>
+
+      <!-- Disk Chart -->
+      <div class="chart-card">
+        <div class="chart-card-title">
+          <span class="chart-accent accent-cyan"></span>
+          Disk Usage
+        </div>
+        <div class="chart-container">
+          <canvas id="chart-disk" aria-label="Disk usage over time"></canvas>
+        </div>
+      </div>
+
+      <!-- Network Chart -->
+      <div class="chart-card">
+        <div class="chart-card-title">
+          <span class="chart-accent accent-green"></span>
+          Network I/O
+          <span style="font-size:0.6rem;color:var(--text-muted);font-weight:400;margin-left:4px">
+            — in &nbsp;··· out
+          </span>
+        </div>
+        <div class="chart-container">
+          <canvas id="chart-net" aria-label="Network I/O over time"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── VM STATUS TABLE ────────────────────────────────── -->
+  <div class="table-section">
+    <div class="section-header">
+      <h2 class="section-title">VM Status Overview</h2>
+    </div>
+    <div class="table-wrap">
+      <table aria-label="VM status table">
+        <thead>
+          <tr>
+            <th>VM Name</th>
+            <th>Status</th>
+            <th>IP Address</th>
+            <th>OS</th>
+            <th>CPU</th>
+            <th>Memory</th>
+            <th>Disk</th>
+            <th>Net In (total)</th>
+            <th>Last Seen</th>
+          </tr>
+        </thead>
+        <tbody id="table-body">
+          <tr>
+            <td colspan="9" style="text-align:center;padding:30px;color:var(--text-muted)">
+              Loading VM data…
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ── ALERTS TABLE ───────────────────────────────────── -->
+  <div class="alerts-section">
+    <div class="section-header">
+      <h2 class="section-title">Active Alerts</h2>
+      <span style="font-size:0.72rem;color:var(--text-muted)">
+        Thresholds: CPU &gt;85% · Memory &gt;90% · Disk &gt;80%
+      </span>
+    </div>
+    <div class="table-wrap" id="alerts-body">
+      <div class="empty-state">
+        <div class="empty-state-icon">🔍</div>
+        Checking for alerts…
+      </div>
+    </div>
+  </div>
+
+  <!-- ── COURSE OUTCOMES LEGEND ─────────────────────────── -->
+  <div style="
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 20px 24px;
+    backdrop-filter: blur(12px);
+  ">
+    <div class="section-title" style="margin-bottom:14px">Course Outcome Mapping</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px">
+      <div style="font-size:0.78rem;color:var(--text-secondary);padding:8px 12px;border-radius:8px;background:rgba(79,158,255,0.05);border:1px solid var(--border)">
+        <strong style="color:var(--neon-blue)">Outcome 1</strong> — Virtualisation: psutil VM agent simulates real EC2/Azure VM metrics exporters
+      </div>
+      <div style="font-size:0.78rem;color:var(--text-secondary);padding:8px 12px;border-radius:8px;background:rgba(79,158,255,0.05);border:1px solid var(--border)">
+        <strong style="color:var(--neon-blue)">Outcome 2</strong> — PaaS: FastAPI backend → deployable on AWS Elastic Beanstalk / Azure App Service
+      </div>
+      <div style="font-size:0.78rem;color:var(--text-secondary);padding:8px 12px;border-radius:8px;background:rgba(79,158,255,0.05);border:1px solid var(--border)">
+        <strong style="color:var(--neon-blue)">Outcome 3</strong> — Cloud DB &amp; Storage: SQLite (local) / DynamoDB + S3 (cloud) time-series schema
+      </div>
+      <div style="font-size:0.78rem;color:var(--text-secondary);padding:8px 12px;border-radius:8px;background:rgba(79,158,255,0.05);border:1px solid var(--border)">
+        <strong style="color:var(--neon-blue)">Outcome 4</strong> — Frontend: Real-time Chart.js charts + SVG gauges + alert system
+      </div>
+      <div style="font-size:0.78rem;color:var(--text-secondary);padding:8px 12px;border-radius:8px;background:rgba(79,158,255,0.05);border:1px solid var(--border)">
+        <strong style="color:var(--neon-blue)">Outcome 5</strong> — Security: JWT auth + IAM least-privilege + HTTPS + encryption at rest
+      </div>
+      <div style="font-size:0.78rem;color:var(--text-secondary);padding:8px 12px;border-radius:8px;background:rgba(79,158,255,0.05);border:1px solid var(--border)">
+        <strong style="color:var(--neon-blue)">Outcome 6</strong> — Containerisation: Docker images for agent, backend, frontend
+      </div>
+      <div style="font-size:0.78rem;color:var(--text-secondary);padding:8px 12px;border-radius:8px;background:rgba(79,158,255,0.05);border:1px solid var(--border)">
+        <strong style="color:var(--neon-blue)">Outcome 7</strong> — Orchestration: Kubernetes Deployments + HPA auto-scaling on backend CPU
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<!-- ═══════════════════════════════════════════════════════
+     FOOTER
+═══════════════════════════════════════════════════════ -->
+<footer>
+  <span>☁️ Cloud VM Monitoring Dashboard — Academic Project</span>
+  <span>Built with FastAPI · Chart.js · Docker · Kubernetes</span>
+</footer>
+
+<!-- ═══════════════════════════════════════════════════════
+     LOGIN MODAL
+═══════════════════════════════════════════════════════ -->
+<div class="modal-overlay hidden" id="login-modal" role="dialog" aria-modal="true" aria-label="Login">
+  <div class="modal-box">
+    <div class="modal-title">Sign In</div>
+    <div class="modal-sub">Access the VM monitoring dashboard</div>
+
+    <form id="login-form" autocomplete="off">
+      <div class="form-field">
+        <label for="login-username">Username</label>
+        <input type="text" id="login-username" placeholder="admin" value="admin" autocomplete="username" />
+      </div>
+      <div class="form-field">
+        <label for="login-password">Password</label>
+        <input type="password" id="login-password" placeholder="••••••••" value="admin123" autocomplete="current-password" />
+      </div>
+      <div class="login-error" id="login-error"></div>
+      <button type="submit" class="login-btn">Sign In →</button>
+    </form>
+
+    <div class="login-hint">Demo credentials: admin / admin123</div>
+  </div>
+</div>
+
+<!-- App JS (ES module) -->
+<script type="module" src="js/app.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,32 @@
+{
+  "_comment": "Azure RBAC Custom Role — Least-Privilege for VM Monitoring Backend",
+  "_description": "Assign this role to the Managed Identity used by the backend (App Service / AKS pod identity). Replace SUBSCRIPTION_ID and RESOURCE_GROUP with real values.",
+  "_course_outcome": "Outcome 5 — Security & Access Control: demonstrates Azure RBAC least-privilege",
+
+  "Name": "VM Monitoring Backend Role",
+  "Description": "Custom role granting only the permissions needed by the VM monitoring backend to read/write Cosmos DB and Blob Storage.",
+  "IsCustom": true,
+  "Actions": [
+    "Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers/items/read",
+    "Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers/items/write",
+    "Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers/items/delete",
+    "Microsoft.DocumentDB/databaseAccounts/sqlDatabases/containers/read",
+    "Microsoft.Storage/storageAccounts/blobServices/containers/read",
+    "Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read",
+    "Microsoft.Storage/storageAccounts/blobServices/containers/blobs/write",
+    "Microsoft.Insights/logs/write"
+  ],
+  "NotActions": [
+    "Microsoft.Storage/storageAccounts/blobServices/containers/blobs/delete",
+    "Microsoft.DocumentDB/databaseAccounts/delete",
+    "Microsoft.Storage/storageAccounts/delete"
+  ],
+  "DataActions": [
+    "Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read",
+    "Microsoft.Storage/storageAccounts/blobServices/containers/blobs/write"
+  ],
+  "NotDataActions": [],
+  "AssignableScopes": [
+    "/subscriptions/SUBSCRIPTION_ID/resourceGroups/RESOURCE_GROUP"
+  ]
+}

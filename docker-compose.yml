@@ -1,0 +1,166 @@
+# =============================================================================
+# docker-compose.yml — Cloud VM Resource Monitoring Dashboard
+# =============================================================================
+# Starts the entire stack locally with a single command:
+#   docker-compose up --build
+#
+# Services:
+#   agent1, agent2, agent3  — psutil metrics exporter (one per simulated VM)
+#   backend                 — FastAPI REST API + background poller
+#   frontend                — Nginx serving the HTML/JS dashboard
+#
+# Access points after startup:
+#   Dashboard:   http://localhost:3000
+#   Backend API: http://localhost:8000/docs   (Swagger UI)
+#   Agent 1:     http://localhost:8001/metrics
+#   Agent 2:     http://localhost:8002/metrics
+#   Agent 3:     http://localhost:8003/metrics
+#
+# Course Outcome 6 — Containerisation:
+#   Each service is independently containerised, enabling isolated builds,
+#   versioning, and horizontal scaling.
+#
+# Course Outcome 7 — Orchestration (local):
+#   docker-compose acts as the local orchestrator before promoting to Kubernetes.
+# =============================================================================
+
+version: "3.9"
+
+# ---------------------------------------------------------------------------
+# Shared network — all services communicate by service name (DNS)
+# ---------------------------------------------------------------------------
+networks:
+  vm-net:
+    driver: bridge
+
+# ---------------------------------------------------------------------------
+# Named volume for persistent SQLite database
+# ---------------------------------------------------------------------------
+volumes:
+  db-data:
+
+services:
+
+  # ── VM AGENT 1 (Web Server simulation) ──────────────────────────────────
+  agent1:
+    build:
+      context: ./vm-agent
+      dockerfile: Dockerfile
+    container_name: vm-agent-1
+    environment:
+      VM_ID:      "vm-1"
+      VM_NAME:    "VM-1 (Web Server)"
+      VM_IP:      "10.0.0.1"
+      AGENT_PORT: "8001"
+    ports:
+      - "8001:8001"
+    networks:
+      - vm-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  # ── VM AGENT 2 (App Server simulation) ──────────────────────────────────
+  agent2:
+    build:
+      context: ./vm-agent
+      dockerfile: Dockerfile
+    container_name: vm-agent-2
+    environment:
+      VM_ID:      "vm-2"
+      VM_NAME:    "VM-2 (App Server)"
+      VM_IP:      "10.0.0.2"
+      AGENT_PORT: "8002"
+    ports:
+      - "8002:8002"
+    networks:
+      - vm-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8002/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  # ── VM AGENT 3 (Database Server simulation) ─────────────────────────────
+  agent3:
+    build:
+      context: ./vm-agent
+      dockerfile: Dockerfile
+    container_name: vm-agent-3
+    environment:
+      VM_ID:      "vm-3"
+      VM_NAME:    "VM-3 (DB Server)"
+      VM_IP:      "10.0.0.3"
+      AGENT_PORT: "8003"
+    ports:
+      - "8003:8003"
+    networks:
+      - vm-net
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8003/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  # ── BACKEND (FastAPI) ───────────────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: vm-backend
+    environment:
+      # Database — SQLite locally; swap DATABASE_URL for RDS/CosmosDB in cloud
+      DATABASE_URL:    "sqlite:////app/data/metrics.db"
+      # Agent URLs — resolved via docker-compose service-name DNS
+      AGENT_1_URL:     "http://agent1:8001"
+      AGENT_2_URL:     "http://agent2:8002"
+      AGENT_3_URL:     "http://agent3:8003"
+      # Security — CHANGE in production
+      JWT_SECRET_KEY:  "CHANGE_ME_IN_PRODUCTION_use_openssl_rand_hex_32"
+      API_KEY:         "demo-api-key-change-in-prod"
+      # Alert thresholds (percent)
+      ALERT_CPU:       "85"
+      ALERT_MEMORY:    "90"
+      ALERT_DISK:      "80"
+      # Poll every 5 seconds
+      POLL_INTERVAL:   "5"
+    volumes:
+      - db-data:/app/data
+    ports:
+      - "8000:8000"
+    networks:
+      - vm-net
+    depends_on:
+      - agent1
+      - agent2
+      - agent3
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+
+  # ── FRONTEND (Nginx) ────────────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: vm-frontend
+    ports:
+      - "3000:80"
+    networks:
+      - vm-net
+    depends_on:
+      - backend
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost/health"]
+      interval: 20s
+      timeout: 5s
+      retries: 3

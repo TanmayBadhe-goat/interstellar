@@ -1,0 +1,27 @@
+# Cloud VM Dashboard — gitignore
+__pycache__/
+*.py[cod]
+*.egg-info/
+.env
+.env.local
+
+# Database files (generated at runtime)
+*.db
+*.sqlite
+
+# Docker
+.dockerignore
+
+# Node (if any tooling added)
+node_modules/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Logs
+*.log

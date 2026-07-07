@@ -1,0 +1,264 @@
+# =============================================================================
+# k8s/backend-deployment.yaml
+# Deploys the FastAPI backend as a Kubernetes Deployment.
+#
+# Course Outcome 7 — Orchestration & Auto-scaling:
+#   The Deployment ensures the backend always has at least 2 replicas running.
+#   The HPA (hpa.yaml) will scale this up to 5 replicas when CPU > 60%.
+# =============================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: vm-dashboard
+  labels:
+    app: backend
+    tier: api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: backend
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0    # Zero-downtime deployments
+  template:
+    metadata:
+      labels:
+        app: backend
+        tier: api
+    spec:
+      containers:
+        - name: backend
+          image: vm-dashboard/backend:latest
+          imagePullPolicy: IfNotPresent   # Use local image in Minikube
+          ports:
+            - containerPort: 8000
+              name: http
+          # Environment from ConfigMap (non-sensitive)
+          envFrom:
+            - configMapRef:
+                name: vm-dashboard-config
+          # Sensitive values from Secret
+          env:
+            - name: JWT_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: vm-dashboard-secrets
+                  key: JWT_SECRET_KEY
+            - name: API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: vm-dashboard-secrets
+                  key: API_KEY
+          # Resource limits — required for HPA to calculate CPU percentage
+          resources:
+            requests:
+              cpu:    "100m"
+              memory: "128Mi"
+            limits:
+              cpu:    "500m"
+              memory: "512Mi"
+          # Liveness probe — restart pod if /health fails
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 30
+            periodSeconds: 15
+            failureThreshold: 3
+          # Readiness probe — remove from load balancer if not ready
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          volumeMounts:
+            - name: db-storage
+              mountPath: /app/data
+      volumes:
+        - name: db-storage
+          emptyDir: {}   # CLOUD: replace with PersistentVolumeClaim for RDS/EFS
+
+---
+# =============================================================================
+# k8s/agent-deployment.yaml
+# Deploys all three VM agents as individual Deployments.
+# Each agent uses the same image but different env vars.
+# =============================================================================
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent1
+  namespace: vm-dashboard
+  labels:
+    app: agent1
+    tier: agent
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agent1
+  template:
+    metadata:
+      labels:
+        app: agent1
+    spec:
+      containers:
+        - name: agent
+          image: vm-dashboard/agent:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8001
+          env:
+            - name: VM_ID
+              value: "vm-1"
+            - name: VM_NAME
+              value: "VM-1 (Web Server)"
+            - name: VM_IP
+              value: "10.0.0.1"
+            - name: AGENT_PORT
+              value: "8001"
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "200m"
+              memory: "128Mi"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8001
+            initialDelaySeconds: 10
+            periodSeconds: 15
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent2
+  namespace: vm-dashboard
+  labels:
+    app: agent2
+    tier: agent
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agent2
+  template:
+    metadata:
+      labels:
+        app: agent2
+    spec:
+      containers:
+        - name: agent
+          image: vm-dashboard/agent:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8002
+          env:
+            - name: VM_ID
+              value: "vm-2"
+            - name: VM_NAME
+              value: "VM-2 (App Server)"
+            - name: VM_IP
+              value: "10.0.0.2"
+            - name: AGENT_PORT
+              value: "8002"
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "200m"
+              memory: "128Mi"
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agent3
+  namespace: vm-dashboard
+  labels:
+    app: agent3
+    tier: agent
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agent3
+  template:
+    metadata:
+      labels:
+        app: agent3
+    spec:
+      containers:
+        - name: agent
+          image: vm-dashboard/agent:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8003
+          env:
+            - name: VM_ID
+              value: "vm-3"
+            - name: VM_NAME
+              value: "VM-3 (DB Server)"
+            - name: VM_IP
+              value: "10.0.0.3"
+            - name: AGENT_PORT
+              value: "8003"
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "200m"
+              memory: "128Mi"
+
+---
+# =============================================================================
+# Frontend Deployment
+# =============================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: vm-dashboard
+  labels:
+    app: frontend
+    tier: web
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: vm-dashboard/frontend:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "200m"
+              memory: "128Mi"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 20

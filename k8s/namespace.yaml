@@ -1,0 +1,15 @@
+# =============================================================================
+# k8s/namespace.yaml
+# Creates an isolated Kubernetes namespace for the entire dashboard stack.
+#
+# Course Outcome 7 — Orchestration:
+#   Namespacing is a Kubernetes best-practice for resource isolation,
+#   access control (RBAC), and resource quota enforcement.
+# =============================================================================
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: vm-dashboard
+  labels:
+    app: vm-dashboard
+    managed-by: kubectl

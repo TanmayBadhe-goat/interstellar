@@ -1,0 +1,29 @@
+# =============================================================================
+# k8s/configmap.yaml
+# Non-sensitive configuration for all services.
+# Sensitive values (JWT secret, API key) go in secrets.yaml instead.
+#
+# Course Outcome 5 — Security:
+#   Separating configuration from secrets is a Kubernetes security best
+#   practice — ConfigMaps are non-sensitive, Secrets are encrypted at rest.
+# =============================================================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vm-dashboard-config
+  namespace: vm-dashboard
+data:
+  # Backend configuration
+  DATABASE_URL:    "sqlite:////app/data/metrics.db"
+  AGENT_1_URL:     "http://agent1-service:8001"
+  AGENT_2_URL:     "http://agent2-service:8002"
+  AGENT_3_URL:     "http://agent3-service:8003"
+  ALERT_CPU:       "85"
+  ALERT_MEMORY:    "90"
+  ALERT_DISK:      "80"
+  POLL_INTERVAL:   "5"
+
+  # Agent configuration
+  AGENT_PORT_1:    "8001"
+  AGENT_PORT_2:    "8002"
+  AGENT_PORT_3:    "8003"

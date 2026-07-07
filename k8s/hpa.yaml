@@ -1,0 +1,63 @@
+# =============================================================================
+# k8s/hpa.yaml — Horizontal Pod Autoscaler for the backend
+#
+# Course Outcome 7 — Orchestration & Auto-scaling:
+#   The HPA monitors average CPU utilisation across all backend pods and
+#   automatically scales replicas between 2 and 5 based on load.
+#   This demonstrates a core cloud-native auto-scaling pattern.
+#
+# Prerequisites:
+#   kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/latest/download/components.yaml
+#   (Minikube: minikube addons enable metrics-server)
+# =============================================================================
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: backend-hpa
+  namespace: vm-dashboard
+  labels:
+    app: backend
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: backend
+
+  # Minimum replicas — ensures high availability even at low load
+  minReplicas: 2
+
+  # Maximum replicas — prevents runaway scaling
+  maxReplicas: 5
+
+  metrics:
+    # Scale up when average CPU across pods exceeds 60%
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 60
+
+    # Also scale on memory pressure (optional — comment out if metrics-server
+    # doesn't report memory)
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 75
+
+  # Scaling behaviour — conservative scale-down to avoid flapping
+  behavior:
+    scaleUp:
+      stabilizationWindowSeconds: 30    # React quickly to traffic spikes
+      policies:
+        - type: Pods
+          value: 2
+          periodSeconds: 60
+    scaleDown:
+      stabilizationWindowSeconds: 300   # Wait 5 min before scaling down
+      policies:
+        - type: Pods
+          value: 1
+          periodSeconds: 120
