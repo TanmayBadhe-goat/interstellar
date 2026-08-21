@@ -27,7 +27,8 @@ import psutil  # pip install psutil
 VM_ID   = os.getenv("VM_ID",   "vm-1")          # logical VM identifier
 VM_NAME = os.getenv("VM_NAME", "VM-1 (local)")   # human-readable label
 VM_IP   = os.getenv("VM_IP",   "127.0.0.1")      # reported IP address
-PORT    = int(os.getenv("AGENT_PORT", "8001"))    # listening port
+# PORT (set by hosts like Render) takes priority over AGENT_PORT (docker-compose)
+PORT    = int(os.getenv("PORT") or os.getenv("AGENT_PORT", "8001"))
 
 # CPU usage is measured over a 1-second interval for accuracy
 CPU_INTERVAL = float(os.getenv("CPU_INTERVAL", "1.0"))

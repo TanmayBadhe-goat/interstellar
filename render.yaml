@@ -1,0 +1,102 @@
+# render.yaml — Render Blueprint for the Pulse VM monitoring stack.
+#
+# Deploy: render.com → New → Blueprint → connect this GitHub repo.
+# Render detects this file automatically and provisions all 5 services
+# below in one go. All plans are "free".
+#
+# Layout:
+#   interstellar-agent1/2/3  — simulated VM metrics agents (internal only)
+#   interstellar-backend     — FastAPI API + background poller
+#   interstellar-frontend    — static site (no server needed, no cold start)
+
+services:
+  # ── VM agents — reachable only from the backend over Render's private
+  #    network at http://<name>:10000, never exposed publicly ────────────
+  - type: web
+    name: interstellar-agent1
+    runtime: docker
+    plan: free
+    dockerfilePath: ./vm-agent/Dockerfile
+    dockerContext: ./vm-agent
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: VM_ID
+        value: vm-1
+      - key: VM_NAME
+        value: VM-1 (Web Server)
+      - key: VM_IP
+        value: 10.0.0.1
+
+  - type: web
+    name: interstellar-agent2
+    runtime: docker
+    plan: free
+    dockerfilePath: ./vm-agent/Dockerfile
+    dockerContext: ./vm-agent
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: VM_ID
+        value: vm-2
+      - key: VM_NAME
+        value: VM-2 (App Server)
+      - key: VM_IP
+        value: 10.0.0.2
+
+  - type: web
+    name: interstellar-agent3
+    runtime: docker
+    plan: free
+    dockerfilePath: ./vm-agent/Dockerfile
+    dockerContext: ./vm-agent
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: VM_ID
+        value: vm-3
+      - key: VM_NAME
+        value: VM-3 (DB Server)
+      - key: VM_IP
+        value: 10.0.0.3
+
+  # ── Backend — FastAPI, polls the three agents above, seeds SQLite on
+  #    first boot. The DB is ephemeral on Render's free tier (no persistent
+  #    disk) — it just re-seeds itself on every restart, which is fine for
+  #    a demo. ──────────────────────────────────────────────────────────
+  - type: web
+    name: interstellar-backend
+    runtime: docker
+    plan: free
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: DATABASE_URL
+        value: sqlite:////app/data/metrics.db
+      - key: AGENT_1_URL
+        value: http://interstellar-agent1:10000
+      - key: AGENT_2_URL
+        value: http://interstellar-agent2:10000
+      - key: AGENT_3_URL
+        value: http://interstellar-agent3:10000
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: API_KEY
+        generateValue: true
+      - key: ALERT_CPU
+        value: "85"
+      - key: ALERT_MEMORY
+        value: "90"
+      - key: ALERT_DISK
+        value: "80"
+      - key: POLL_INTERVAL
+        value: "5"
+
+  # ── Frontend — static site. Free, no cold start, CDN-served. Talks to
+  #    the backend's public URL directly (see the inline script in
+  #    index.html) since there's no nginx here to proxy /api/*. ─────────
+  - type: static
+    name: interstellar-frontend
+    staticPublishPath: ./frontend

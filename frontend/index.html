@@ -270,6 +270,20 @@
   </div>
 </div>
 
+<!--
+  On Render, the frontend is a static site with no nginx to proxy /api/* —
+  point straight at the backend's public URL instead. Locally (Docker
+  Compose, where nginx.conf does the proxying) this stays unset and api.js
+  falls back to its default of the relative "/api" path.
+  Update the URL below if Render assigns your backend a different hostname
+  than the one shown in the Render dashboard.
+-->
+<script>
+  if (location.hostname.endsWith(".onrender.com")) {
+    window.API_BASE = "https://interstellar-backend.onrender.com";
+  }
+</script>
+
 <!-- App JS (ES module) -->
 <script type="module" src="js/app.js"></script>
 
