@@ -19,9 +19,10 @@ node_modules/
 .DS_Store
 Thumbs.db
 
-# IDE
+# IDE / AI-assistant local state (not project code)
 .vscode/
 .idea/
+.refact/
 
 # Logs
 *.log
