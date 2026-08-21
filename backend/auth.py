@@ -33,7 +33,7 @@ USERS_DB = {
     "admin": {
         "username": "admin",
         # bcrypt hash of "admin123" — change in production
-        "hashed_password": "$2b$12$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31lW",
+        "hashed_password": "$2b$12$9W3mJRQ0dSUAKTi6.x6hK.CXuadT85EhE0ABeczQ79PCgv6wNzYR6",
         "role": "admin",
     }
 }

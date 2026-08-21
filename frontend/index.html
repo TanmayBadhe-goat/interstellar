@@ -1,28 +1,25 @@
 <!DOCTYPE html>
 <!--
-  index.html — Cloud VM Resource Monitoring Dashboard
-  ====================================================
-  Premium dark-themed dashboard with:
-    • Animated SVG circular gauges per VM
+  index.html — Pulse VM monitoring dashboard
+  ============================================
+    • Fleet overview: hairline-divided VM list + summary panel
     • Chart.js line charts (CPU / Memory / Disk / Network)
     • Live VM status table
     • Threshold-based alert banner
     • JWT login modal
-
-  Course Outcome 4 — Frontend Visualisation & UX
 -->
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="Real-time Cloud VM Resource Monitoring Dashboard — monitors CPU, memory, disk and network across multiple virtual machines." />
-  <meta name="theme-color" content="#050b18" />
-  <title>CloudWatch VM Dashboard</title>
+  <meta name="description" content="Pulse — real-time resource monitoring for your virtual machines. Tracks CPU, memory, disk and network across your fleet." />
+  <meta name="theme-color" content="#F7F4EE" />
+  <title>Pulse — VM Monitoring</title>
 
-  <!-- Google Fonts -->
+  <!-- Google Fonts: Fraunces (display) + Inter (body/UI) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <!-- Chart.js CDN -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
@@ -30,8 +27,8 @@
   <!-- Our styles -->
   <link rel="stylesheet" href="css/style.css" />
 
-  <!-- Favicon emoji -->
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>☁️</text></svg>" />
+  <!-- Favicon -->
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='14' fill='%23C3491C'/><path d='M15 52h18l10-32 16 64 10-32h24' fill='none' stroke='%23FFFBF6' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'/></svg>" />
 </head>
 <body>
 
@@ -40,10 +37,12 @@
 ═══════════════════════════════════════════════════════ -->
 <header>
   <div class="header-brand">
-    <div class="header-logo">☁️</div>
+    <div class="header-logo">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l2-7 4 14 3-11 2 4h5"/></svg>
+    </div>
     <div>
-      <div class="header-title">CloudWatch VM Dashboard</div>
-      <div class="header-subtitle">Cloud Computing &amp; Data Engineering — Academic Project</div>
+      <div class="header-title">Pulse</div>
+      <div class="header-subtitle">3 machines · polled every 5s</div>
     </div>
   </div>
 
@@ -53,7 +52,10 @@
       Live
     </div>
     <span class="header-time" id="header-clock">--:--:--</span>
-    <button class="auth-btn" id="auth-btn">🔐 Login</button>
+    <button class="auth-btn" id="auth-btn">
+      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      Login
+    </button>
   </div>
 </header>
 
@@ -62,7 +64,9 @@
 ═══════════════════════════════════════════════════════ -->
 <div id="alert-banner" role="alert" aria-live="polite">
   <div class="alert-inner" id="alert-inner">
-    <span class="alert-icon">⚠️</span>
+    <span class="alert-icon">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+    </span>
     <span class="alert-text">Loading alerts…</span>
     <button class="alert-dismiss" id="dismiss-alert">Dismiss</button>
   </div>
@@ -73,49 +77,52 @@
 ═══════════════════════════════════════════════════════ -->
 <main>
 
-  <!-- ── VM CARDS ───────────────────────────────────────── -->
+  <!-- ── FLEET OVERVIEW (asymmetric: wide list + narrow summary) ── -->
   <div class="section-header">
     <h2 class="section-title">Virtual Machines</h2>
     <span class="refresh-info" id="last-refresh">Connecting…</span>
   </div>
 
-  <div id="vm-grid">
-    <!-- VM cards are injected here by app.js -->
-
-    <!-- Loading skeleton (shown until data arrives) -->
-    <div class="vm-card" style="opacity:0.4">
-      <div class="vm-card-header">
-        <div class="vm-icon skeleton" style="width:44px;height:44px;border-radius:12px"></div>
-        <div class="vm-info">
-          <div class="skeleton" style="height:14px;width:120px;margin-bottom:6px"></div>
-          <div class="skeleton" style="height:10px;width:80px"></div>
+  <div class="fleet-layout">
+    <ol class="vm-list" id="vm-list">
+      <!-- VM rows injected here by app.js -->
+      <li class="vm-row" style="opacity:0.5">
+        <div class="vm-row-main">
+          <div class="vm-row-icon skeleton" style="width:34px;height:34px"></div>
+          <div class="vm-row-info">
+            <div class="skeleton" style="height:13px;width:120px;margin-bottom:6px"></div>
+            <div class="skeleton" style="height:10px;width:80px"></div>
+          </div>
         </div>
-      </div>
-      <div class="gauges-row" style="margin-top:16px">
-        <div class="skeleton" style="height:76px;border-radius:50%;width:76px"></div>
-        <div class="skeleton" style="height:76px;border-radius:50%;width:76px"></div>
-        <div class="skeleton" style="height:76px;border-radius:50%;width:76px"></div>
-      </div>
-    </div>
-
-    <div class="vm-card" style="opacity:0.25">
-      <div class="vm-card-header">
-        <div class="vm-icon skeleton" style="width:44px;height:44px;border-radius:12px"></div>
-        <div class="vm-info">
-          <div class="skeleton" style="height:14px;width:100px;margin-bottom:6px"></div>
-          <div class="skeleton" style="height:10px;width:70px"></div>
+      </li>
+      <li class="vm-row" style="opacity:0.3">
+        <div class="vm-row-main">
+          <div class="vm-row-icon skeleton" style="width:34px;height:34px"></div>
+          <div class="vm-row-info">
+            <div class="skeleton" style="height:13px;width:110px;margin-bottom:6px"></div>
+            <div class="skeleton" style="height:10px;width:70px"></div>
+          </div>
         </div>
-      </div>
-    </div>
-
-    <div class="vm-card" style="opacity:0.15">
-      <div class="vm-card-header">
-        <div class="vm-icon skeleton" style="width:44px;height:44px;border-radius:12px"></div>
-        <div class="vm-info">
-          <div class="skeleton" style="height:14px;width:110px;margin-bottom:6px"></div>
-          <div class="skeleton" style="height:10px;width:75px"></div>
+      </li>
+      <li class="vm-row" style="opacity:0.15">
+        <div class="vm-row-main">
+          <div class="vm-row-icon skeleton" style="width:34px;height:34px"></div>
+          <div class="vm-row-info">
+            <div class="skeleton" style="height:13px;width:100px;margin-bottom:6px"></div>
+            <div class="skeleton" style="height:10px;width:75px"></div>
+          </div>
         </div>
-      </div>
+      </li>
+    </ol>
+
+    <div class="fleet-summary" id="fleet-summary">
+      <div class="fleet-summary-title">Fleet</div>
+      <div class="fleet-number" id="fleet-number">—</div>
+      <div class="fleet-caption" id="fleet-caption">connecting…</div>
+      <hr class="fleet-divider" />
+      <div class="fleet-row"><span class="fleet-row-label">Avg CPU</span><span class="fleet-row-value" id="fleet-avg-cpu">—</span></div>
+      <div class="fleet-row"><span class="fleet-row-label">Avg memory</span><span class="fleet-row-value" id="fleet-avg-mem">—</span></div>
+      <div class="fleet-row"><span class="fleet-row-label">Active alerts</span><span class="fleet-row-value" id="fleet-alerts">—</span></div>
     </div>
   </div>
 
@@ -134,48 +141,43 @@
       </div>
     </div>
 
-    <div class="charts-grid">
-      <!-- CPU Chart -->
-      <div class="chart-card">
-        <div class="chart-card-title">
-          <span class="chart-accent accent-blue"></span>
-          CPU Usage
-        </div>
-        <div class="chart-container">
-          <canvas id="chart-cpu" aria-label="CPU usage over time"></canvas>
-        </div>
+    <!-- CPU is the headline metric: one full-width featured panel -->
+    <div class="chart-card chart-featured">
+      <div class="chart-card-title">
+        <span class="chart-accent accent-cpu"></span>
+        CPU Usage
       </div>
+      <div class="chart-container">
+        <canvas id="chart-cpu" aria-label="CPU usage over time"></canvas>
+      </div>
+    </div>
 
-      <!-- Memory Chart -->
+    <!-- The other three metrics sit in a smaller row beneath it -->
+    <div class="charts-row">
       <div class="chart-card">
         <div class="chart-card-title">
-          <span class="chart-accent accent-purple"></span>
-          Memory Usage
+          <span class="chart-accent accent-memory"></span>
+          Memory
         </div>
         <div class="chart-container">
           <canvas id="chart-memory" aria-label="Memory usage over time"></canvas>
         </div>
       </div>
 
-      <!-- Disk Chart -->
       <div class="chart-card">
         <div class="chart-card-title">
-          <span class="chart-accent accent-cyan"></span>
-          Disk Usage
+          <span class="chart-accent accent-disk"></span>
+          Disk
         </div>
         <div class="chart-container">
           <canvas id="chart-disk" aria-label="Disk usage over time"></canvas>
         </div>
       </div>
 
-      <!-- Network Chart -->
       <div class="chart-card">
         <div class="chart-card-title">
-          <span class="chart-accent accent-green"></span>
-          Network I/O
-          <span style="font-size:0.6rem;color:var(--text-muted);font-weight:400;margin-left:4px">
-            — in &nbsp;··· out
-          </span>
+          <span class="chart-accent accent-network"></span>
+          Network — in / out
         </div>
         <div class="chart-container">
           <canvas id="chart-net" aria-label="Network I/O over time"></canvas>
@@ -206,7 +208,7 @@
         </thead>
         <tbody id="table-body">
           <tr>
-            <td colspan="9" style="text-align:center;padding:30px;color:var(--text-muted)">
+            <td colspan="9" style="text-align:center;padding:30px;color:var(--ink-muted)">
               Loading VM data…
             </td>
           </tr>
@@ -219,48 +221,16 @@
   <div class="alerts-section">
     <div class="section-header">
       <h2 class="section-title">Active Alerts</h2>
-      <span style="font-size:0.72rem;color:var(--text-muted)">
+      <span style="font-size:0.72rem;color:var(--ink-muted)">
         Thresholds: CPU &gt;85% · Memory &gt;90% · Disk &gt;80%
       </span>
     </div>
     <div class="table-wrap" id="alerts-body">
       <div class="empty-state">
-        <div class="empty-state-icon">🔍</div>
+        <div class="empty-state-icon">
+          <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        </div>
         Checking for alerts…
-      </div>
-    </div>
-  </div>
-
-  <!-- ── COURSE OUTCOMES LEGEND ─────────────────────────── -->
-  <div style="
-    background: var(--bg-card);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    padding: 20px 24px;
-    backdrop-filter: blur(12px);
-  ">
-    <div class="section-title" style="margin-bottom:14px">Course Outcome Mapping</div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px">
-      <div style="font-size:0.78rem;color:var(--text-secondary);padding:8px 12px;border-radius:8px;background:rgba(79,158,255,0.05);border:1px solid var(--border)">
-        <strong style="color:var(--neon-blue)">Outcome 1</strong> — Virtualisation: psutil VM agent simulates real EC2/Azure VM metrics exporters
-      </div>
-      <div style="font-size:0.78rem;color:var(--text-secondary);padding:8px 12px;border-radius:8px;background:rgba(79,158,255,0.05);border:1px solid var(--border)">
-        <strong style="color:var(--neon-blue)">Outcome 2</strong> — PaaS: FastAPI backend → deployable on AWS Elastic Beanstalk / Azure App Service
-      </div>
-      <div style="font-size:0.78rem;color:var(--text-secondary);padding:8px 12px;border-radius:8px;background:rgba(79,158,255,0.05);border:1px solid var(--border)">
-        <strong style="color:var(--neon-blue)">Outcome 3</strong> — Cloud DB &amp; Storage: SQLite (local) / DynamoDB + S3 (cloud) time-series schema
-      </div>
-      <div style="font-size:0.78rem;color:var(--text-secondary);padding:8px 12px;border-radius:8px;background:rgba(79,158,255,0.05);border:1px solid var(--border)">
-        <strong style="color:var(--neon-blue)">Outcome 4</strong> — Frontend: Real-time Chart.js charts + SVG gauges + alert system
-      </div>
-      <div style="font-size:0.78rem;color:var(--text-secondary);padding:8px 12px;border-radius:8px;background:rgba(79,158,255,0.05);border:1px solid var(--border)">
-        <strong style="color:var(--neon-blue)">Outcome 5</strong> — Security: JWT auth + IAM least-privilege + HTTPS + encryption at rest
-      </div>
-      <div style="font-size:0.78rem;color:var(--text-secondary);padding:8px 12px;border-radius:8px;background:rgba(79,158,255,0.05);border:1px solid var(--border)">
-        <strong style="color:var(--neon-blue)">Outcome 6</strong> — Containerisation: Docker images for agent, backend, frontend
-      </div>
-      <div style="font-size:0.78rem;color:var(--text-secondary);padding:8px 12px;border-radius:8px;background:rgba(79,158,255,0.05);border:1px solid var(--border)">
-        <strong style="color:var(--neon-blue)">Outcome 7</strong> — Orchestration: Kubernetes Deployments + HPA auto-scaling on backend CPU
       </div>
     </div>
   </div>
@@ -271,8 +241,8 @@
      FOOTER
 ═══════════════════════════════════════════════════════ -->
 <footer>
-  <span>☁️ Cloud VM Monitoring Dashboard — Academic Project</span>
-  <span>Built with FastAPI · Chart.js · Docker · Kubernetes</span>
+  <span>Pulse — Infrastructure Monitoring</span>
+  <span>FastAPI · Chart.js · Docker · Kubernetes</span>
 </footer>
 
 <!-- ═══════════════════════════════════════════════════════

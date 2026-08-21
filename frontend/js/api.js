@@ -8,7 +8,11 @@
  * Course Outcome 5 — Security: all requests carry an Authorization header.
  */
 
-const API_BASE = window.API_BASE || "http://localhost:8000";
+// Relative by default — nginx proxies /api/* to the backend (see nginx.conf),
+// so the browser never needs to know the backend's host or port. Override
+// with window.API_BASE (set before this module loads) for standalone use
+// against a backend running outside the nginx proxy.
+const API_BASE = window.API_BASE || "/api";
 
 let _token = localStorage.getItem("vm_dash_token") || "demo-api-key-change-in-prod";
 

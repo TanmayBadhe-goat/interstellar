@@ -55,6 +55,11 @@ def seed():
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
 
+    if db.query(MetricRecord).first():
+        print("Metrics already present — skipping seed (data persists across restarts).")
+        db.close()
+        return
+
     print("Seeding VM registry...")
     for vm in VMS:
         if not db.query(VMInfo).filter(VMInfo.id == vm["id"]).first():

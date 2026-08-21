@@ -24,8 +24,6 @@
 #   docker-compose acts as the local orchestrator before promoting to Kubernetes.
 # =============================================================================
 
-version: "3.9"
-
 # ---------------------------------------------------------------------------
 # Shared network — all services communicate by service name (DNS)
 # ---------------------------------------------------------------------------
@@ -132,7 +130,11 @@ services:
     volumes:
       - db-data:/app/data
     ports:
-      - "8000:8000"
+      # Host-side port only — used for direct API/Swagger access.
+      # The frontend talks to the backend over the internal Docker network
+      # via the nginx /api/ proxy, so this can be freely remapped if 8000
+      # is already taken by something else on your machine.
+      - "8010:8000"
     networks:
       - vm-net
     depends_on:

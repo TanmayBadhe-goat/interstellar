@@ -9,9 +9,9 @@
  *   using Chart.js, a widely-used open-source charting library.
  */
 
-// Global Chart.js default overrides — dark theme
-Chart.defaults.color = "#7a9cc8";
-Chart.defaults.borderColor = "rgba(79, 158, 255, 0.08)";
+// Global Chart.js default overrides — off-white / off-black neutral theme
+Chart.defaults.color = "#726C59";
+Chart.defaults.borderColor = "#DEDACD";
 Chart.defaults.font.family = "'Inter', sans-serif";
 
 /** Shared chart options factory */
@@ -26,12 +26,13 @@ function lineOptions(label, color, yMax = 100) {
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: "rgba(5, 11, 24, 0.95)",
+          backgroundColor: "#1C1A14",
           borderColor: color,
           borderWidth: 1,
-          titleColor: "#e8f0fe",
-          bodyColor: "#7a9cc8",
+          titleColor: "#F7F4EE",
+          bodyColor: "#C7C2B0",
           padding: 10,
+          cornerRadius: 3,
           callbacks: {
             title: (items) => new Date(items[0].label).toLocaleTimeString(),
             label: (item) => ` ${item.parsed.y.toFixed(1)}${yMax === 100 ? "%" : " KB/s"}`,
@@ -40,7 +41,7 @@ function lineOptions(label, color, yMax = 100) {
       },
       scales: {
         x: {
-          grid: { color: "rgba(79,158,255,0.05)" },
+          grid: { color: "#EEEBE1" },
           ticks: {
             maxTicksLimit: 8,
             callback: (val, i, arr) => {
@@ -54,7 +55,7 @@ function lineOptions(label, color, yMax = 100) {
         y: {
           min: 0,
           max: yMax,
-          grid: { color: "rgba(79,158,255,0.05)" },
+          grid: { color: "#EEEBE1" },
           ticks: {
             callback: (v) => `${v}${yMax === 100 ? "%" : ""}`,
           },
@@ -76,13 +77,13 @@ function buildGradient(ctx, color) {
   return grad;
 }
 
-/** Hex colors for each metric */
+/** Hex colors for each metric — one accent (CPU) + muted neutrals, no gradients */
 const COLORS = {
-  cpu:         "#4f9eff",
-  memory:      "#9d4edd",
-  disk:        "#ffd60a",
-  network_in:  "#00e5a0",
-  network_out: "#00d4ff",
+  cpu:         "#C3491C",  // accent — the headline metric
+  memory:      "#2F6E6B",
+  disk:        "#8C6115",
+  network_in:  "#3F6B33",
+  network_out: "#55636B",
 };
 
 /** Convert bytes/sec to KB/s for network display */
@@ -121,7 +122,7 @@ export function initCharts() {
               label: "Network In",
               data: [],
               borderColor: COLORS.network_in,
-              backgroundColor: buildGradient(ctx, "#00e5a0"),
+              backgroundColor: buildGradient(ctx, COLORS.network_in),
               borderWidth: 2,
               pointRadius: 0,
               fill: true,

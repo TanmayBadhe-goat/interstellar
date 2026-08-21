@@ -115,8 +115,12 @@ docker-compose up --build
 
 This starts:
 - 3 VM agents (ports 8001, 8002, 8003)
-- FastAPI backend (port 8000) — seeds 24h of mock data automatically
+- FastAPI backend (host port 8010 → container port 8000) — seeds 24h of mock data automatically
 - Nginx frontend (port 3000)
+
+The frontend calls the backend through nginx's `/api/` proxy over the internal
+Docker network, so the backend's host port is only needed for direct API/Swagger
+access — remap it in `docker-compose.yml` if 8010 is also taken on your machine.
 
 ### 3. Open the dashboard
 ```
@@ -127,7 +131,7 @@ Login credentials: **admin / admin123**
 
 ### 4. Explore the API docs (Swagger UI)
 ```
-http://localhost:8000/docs
+http://localhost:8010/docs
 ```
 
 ### 5. Stop everything
